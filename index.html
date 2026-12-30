@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b18">
+<title>Reto Numérico</title>
+<style>
+:root{color-scheme:dark;--bg:#080b18;--panel:#11182b;--cyan:#36f5ff;--pink:#ff3fd1;--green:#54ff9f;--muted:#9ba8c7}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f5f7ff;background:radial-gradient(ellipse at 15% 10%,#18275a 0,transparent 42%),radial-gradient(ellipse at 90% 80%,#35134d 0,transparent 38%),var(--bg);display:grid;place-items:center;padding:18px}
+.app{width:min(100%,540px)}header{text-align:center;margin-bottom:18px}.logo{font-size:clamp(2rem,8vw,3rem);font-weight:900;letter-spacing:-2px;text-shadow:0 0 12px #36f5ff99,0 0 30px #36f5ff55}.logo span{color:var(--cyan)}.tag{color:var(--muted);font-size:.9rem;letter-spacing:2px;text-transform:uppercase}
+.card{background:linear-gradient(145deg,#151e36ee,#0e1428f2);border:1px solid #40517b88;border-radius:24px;padding:22px;box-shadow:0 18px 70px #0008,0 0 28px #36f5ff12}
+.stats{display:flex;justify-content:space-between;gap:12px;margin-bottom:20px}.stat{flex:1;background:#080e20;border:1px solid #2a3b62;border-radius:14px;padding:11px;text-align:center}.stat small{display:block;color:var(--muted);font-size:.72rem;letter-spacing:1px}.stat strong{font-size:1.35rem}
+.progress{height:7px;background:#27314b;border-radius:9px;overflow:hidden;margin:0 0 24px}.bar{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .25s}
+.level{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-bottom:8px}.question{font-size:clamp(2rem,9vw,3rem);text-align:center;font-weight:850;margin:14px 0 22px;text-shadow:0 0 18px #36f5ff66}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}.answer{border:1px solid #43577f;background:#17213b;color:white;border-radius:15px;padding:16px;font-size:1.25rem;font-weight:750;cursor:pointer;transition:.15s}.answer:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 18px #36f5ff44;transform:translateY(-2px)}.answer:disabled{cursor:default;opacity:.9}.answer.good{background:#103b32;border-color:var(--green);color:var(--green)}.answer.bad{background:#401c35;border-color:var(--pink);color:#ff9be7}
+.feedback{text-align:center;min-height:28px;margin:15px 0 4px;font-weight:700}.actions{display:flex;gap:10px;margin-top:18px}.primary,.secondary{border:0;border-radius:14px;padding:14px 18px;font-weight:800;font-size:1rem;cursor:pointer}.primary{flex:1;color:#07111e;background:linear-gradient(100deg,var(--cyan),#9b8cff);box-shadow:0 0 20px #36f5ff33}.secondary{color:#e6edff;background:#263451;border:1px solid #465a82}.hidden{display:none!important}.intro,.result{text-align:center}.intro p,.result p{color:var(--muted);line-height:1.55}.intro h2,.result h2{font-size:1.7rem;margin:8px 0}.pill{display:inline-block;border:1px solid #3e6480;color:var(--cyan);border-radius:99px;padding:6px 12px;font-size:.75rem;letter-spacing:1px}.footer{text-align:center;color:#7f8ba9;font-size:.75rem;margin-top:14px}
+@media(max-width:390px){.card{padding:16px}.answer{padding:14px 8px}.stats{gap:7px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div class="logo">RETO <span>NUMÉRICO</span></div><div class="tag">Entrena tu mente · supera tu récord</div></header>
+<section class="card intro" id="intro">
+<span class="pill">DESAFÍO NEÓN</span><h2>¿Listo para el reto?</h2>
+<p>Resuelve 10 operaciones antes de que termine el tiempo. Cada acierto suma 10 puntos. ¡Intenta superar tu mejor marca!</p>
+<div class="stats"><div class="stat"><small>RÉCORD</small><strong id="bestIntro">0</strong></div><div class="stat"><small>RONDA</small><strong>10 retos</strong></div></div>
+<button class="primary" id="start">Comenzar a jugar</button>
+</section>
+<section class="card hidden" id="game">
+<div class="stats"><div class="stat"><small>PUNTOS</small><strong id="score">0</strong></div><div class="stat"><small>TIEMPO</small><strong id="time">15</strong></div><div class="stat"><small>RÉCORD</small><strong id="best">0</strong></div></div>
+<div class="level"><span id="round">RETO 1 DE 10</span><span id="difficulty">NIVEL INICIAL</span></div><div class="progress"><div class="bar" id="bar"></div></div>
+<div class="question" id="question">8 + 7 = ?</div><div class="answers" id="answers"></div><div class="feedback" id="feedback" aria-live="polite"></div>
+<div class="actions"><button class="secondary" id="quit">Salir</button><button class="primary hidden" id="next">Siguiente reto</button></div>
+</section>
+<section class="card result hidden" id="result"><span class="pill">RONDA COMPLETADA</span><h2 id="resultTitle">¡Buen trabajo!</h2><div class="question" id="finalScore">70 puntos</div><p id="resultText"></p><button class="primary" id="again">Jugar otra vez</button></section>
+<div class="footer">Reto Numérico · Versión de prueba 1.0</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let score=0,round=0,time=15,timer=null,locked=false,correct=0,questions=[];
+let best=Number(localStorage.getItem('retoNumericoBest')||0);
+function show(id){['intro','game','result'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function makeQuestion(i){
+ const ops=['+','−','×','÷'];let op=ops[Math.min(3,Math.floor(i/3))],a,b,ans;
+ if(op==='+'){a=8+i*7+Math.floor(Math.random()*12);b=5+Math.floor(Math.random()*30);ans=a+b}
+ if(op==='−'){a=35+i*9+Math.floor(Math.random()*25);b=5+Math.floor(Math.random()*a);ans=a-b}
+ if(op==='×'){a=3+Math.floor(Math.random()*9);b=2+Math.floor(Math.random()*10);ans=a*b}
+ if(op==='÷'){b=2+Math.floor(Math.random()*10);ans=2+Math.floor(Math.random()*12);a=b*ans}
+ let opts=new Set([ans]);while(opts.size<4){let delta=1+Math.floor(Math.random()*12);opts.add(Math.max(0,ans+(Math.random()>.5?delta:-delta)))}
+ return {text:`${a} ${op} ${b} = ?`,ans,opts:[...opts].sort(()=>Math.random()-.5)}
+}
+function start(){score=0;round=0;correct=0;questions=Array.from({length:10},(_,i)=>makeQuestion(i));$('score').textContent=0;$('best').textContent=best;show('game');loadQuestion()}
+function loadQuestion(){locked=false;time=15;$('time').textContent=time;$('feedback').textContent='';$('next').classList.add('hidden');$('round').textContent=`RETO ${round+1} DE 10`;$('difficulty').textContent=round<3?'NIVEL INICIAL':round<7?'NIVEL MEDIO':'NIVEL AVANZADO';$('bar').style.width=`${round*10}%`;let q=questions[round];$('question').textContent=q.text;$('answers').innerHTML='';q.opts.forEach(n=>{let b=document.createElement('button');b.className='answer';b.textContent=n;b.addEventListener('click',()=>choose(n,b));$('answers').appendChild(b)});clearInterval(timer);timer=setInterval(()=>{time--;$('time').textContent=time;if(time<=0){clearInterval(timer);timeout()}},1000)}
+function choose(n,btn){if(locked)return;locked=true;clearInterval(timer);let q=questions[round];document.querySelectorAll('.answer').forEach(b=>{b.disabled=true;if(Number(b.textContent)===q.ans)b.classList.add('good')});if(n===q.ans){score+=10;correct++;$('score').textContent=score;$('feedback').textContent='¡Correcto! +10 puntos';$('feedback').style.color='var(--green)'}else{$('feedback').textContent=`No era esa. La respuesta correcta es ${q.ans}.`;$('feedback').style.color='var(--pink)';btn.classList.add('bad')}$('next').classList.remove('hidden');$('next').textContent=round===9?'Ver resultado':'Siguiente reto'}
+function timeout(){if(locked)return;locked=true;document.querySelectorAll('.answer').forEach(b=>{b.disabled=true;if(Number(b.textContent)===questions[round].ans)b.classList.add('good')});$('feedback').textContent=`¡Se acabó el tiempo! Era ${questions[round].ans}.`;$('feedback').style.color='var(--pink)';$('next').classList.remove('hidden');$('next').textContent=round===9?'Ver resultado':'Siguiente reto'}
+function advance(){if(round===9){finish();return}round++;loadQuestion()}
+function finish(){clearInterval(timer);if(score>best){best=score;localStorage.setItem('retoNumericoBest',best)}$('finalScore').textContent=`${score} PUNTOS`;$('resultTitle').textContent=score>=80?'¡Increíble!':score>=50?'¡Muy bien!':'¡Sigue practicando!';$('resultText').textContent=`Acertaste ${correct} de 10 retos. Tu mejor puntuación es ${best}.`;show('result')}
+$('start').onclick=start;$('again').onclick=start;$('next').onclick=advance;$('quit').onclick=()=>{clearInterval(timer);show('intro');$('bestIntro').textContent=best};$('bestIntro').textContent=best;
+</script>
+</body></html>
