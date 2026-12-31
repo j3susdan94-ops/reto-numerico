@@ -10,7 +10,7 @@
   "background_color": "#071a35",
   "theme_color": "#071a35",
   "dir": "ltr",
-  "categories": ["education", "games"],
+ "categories": ["education", "games"],
 "icons": [
   {
     "src": "/reto-numerico-192.png",
@@ -23,4 +23,3 @@
     "type": "image/png"
   }
 ]
-}
