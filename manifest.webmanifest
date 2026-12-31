@@ -1,0 +1,14 @@
+{
+  "id": "/reto-numerico",
+  "name": "R – Reto Numérico",
+  "short_name": "Reto Numérico",
+  "description": "Juego de retos matemáticos y lógica para entrenar tu mente.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071a35",
+  "theme_color": "#071a35",
+  "dir": "ltr",
+  "categories": ["education", "games"]
+}
